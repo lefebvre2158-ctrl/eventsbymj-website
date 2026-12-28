@@ -14,42 +14,31 @@ if (!live) {
   top.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => set(false)));
 }
 
-// Balloon arch: frames load only when the section is near, then follow the scroll
+// The sculptures, and the word a visitor writes in them
 {
-  const arch = document.querySelector('.arch');
-  if (arch && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const canvas = arch.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const steps = [...arch.querySelectorAll('.steps li')], still = arch.querySelector('.stage img');
-    const count = 30, frames = [];
-    let queued = false, ready = false;
-    const draw = () => {
-      queued = false;
-      const box = arch.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -box.top / (box.height - innerHeight)));
-      steps.forEach((s, i) => s.classList.toggle('on', i === Math.min(steps.length - 1, Math.floor(p * steps.length))));
-      arch.classList.toggle('done', p > 0.82);
-      if (ready) ctx.drawImage(frames[Math.round(Math.min(1, p / 0.8) * (count - 1))], 0, 0, canvas.width, canvas.height);
-    };
-    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
-    const near = new IntersectionObserver(async seen => {
-      if (!seen.some(s => s.isIntersecting)) return;
-      near.disconnect();
-      try {
-        await Promise.all(Array.from({ length: count }, (_, i) => {
-          const im = frames[i] = new Image();
-          im.src = arch.dataset.frames + String(i).padStart(2, '0') + '.jpg';
-          return im.decode();
-        }));
-        ready = true;
-        still.style.visibility = 'hidden';
-        ask();
-      } catch (e) { /* the finished arch stays as a still picture */ }
-    }, { rootMargin: '1200px' });
-    near.observe(arch);
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask);
-    draw();
+  const desk = document.querySelector('.desk');
+  if (desk) {
+    const word = desk.querySelector('#balloon-word'), one = desk.querySelector('#own-1'), two = desk.querySelector('#own-2');
+    const sets = [...desk.querySelectorAll('.sets button')];
+    const shade = (h, k) => '#' + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
+    let chosen = '', wait;
+    const paint = (list, name, btn) => { Balloons.setPalette(list); chosen = name; sets.forEach(b => b.setAttribute('aria-pressed', b === btn)); };
+    sets.forEach(b => b.addEventListener('click', () => paint(b.dataset.colours.split(' '), b.getAttribute('aria-label'), b)));
+    const own = () => paint([one.value, two.value, '#f7f1ea', shade(two.value, .35), shade(one.value, .4)], 'Our colours: ' + one.value + ' and ' + two.value);
+    one.addEventListener('input', own); two.addEventListener('input', own);
+    word.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => Balloons.setWord(word.value.trim().toUpperCase() || word.placeholder), 350); });
+    Balloons.setWord(word.placeholder);
+    document.querySelector('[data-look]').addEventListener('click', () => {
+      const biz = document.getElementById('kind-biz');
+      if (!biz) return;
+      biz.checked = true; biz.dispatchEvent(new Event('change'));
+      if (chosen) document.getElementById('colours').value = chosen;
+    });
   }
+  const go = () => Balloons.start();
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 500 }); else setTimeout(go, 60);
+  const quote = document.getElementById('quote'), dock = document.querySelector('.dock');
+  new IntersectionObserver(e => dock.classList.toggle('off', e[0].isIntersecting), { rootMargin: '0px 0px -45% 0px' }).observe(quote);
 }
 
 // Quote form
