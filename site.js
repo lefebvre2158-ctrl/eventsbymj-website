@@ -26,7 +26,7 @@ if (!live) {
     const sets = [...desk.querySelectorAll('.sets button')];
     const shade = (h, k) => '#' + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
     let chosen = '', wait;
-    const paint = (list, name, btn) => { Balloons.setPalette(list); chosen = name; sets.forEach(b => b.setAttribute('aria-pressed', b === btn)); };
+    const paint = (list, name, btn) => { Balloons.setPalette(list); chosen = name; desk.querySelector('.named').textContent = btn ? name : 'your own'; sets.forEach(b => b.setAttribute('aria-pressed', b === btn)); };
     sets.forEach(b => b.addEventListener('click', () => paint(b.dataset.colours.split(' '), b.getAttribute('aria-label'), b)));
     const own = () => paint([one.value, two.value, '#f7f1ea', shade(two.value, .35), shade(one.value, .4)], 'Our colours: ' + one.value + ' and ' + two.value);
     one.addEventListener('input', own); two.addEventListener('input', own);
