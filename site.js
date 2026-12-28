@@ -1,8 +1,12 @@
+// Motion: on, unless the visitor's device asks for less. The button in the opening overrides that, and is remembered
+let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+try { if (localStorage.getItem('motion')) motion = localStorage.getItem('motion') === 'on'; } catch (err) { /* private browsing */ }
+
 const live = /(^|\.)eventsbymj\.ca$/.test(location.hostname);
 if (!live) {
   const bar = document.createElement('div');
   bar.className = 'preview';
-  bar.textContent = 'Private preview. The quote form does not send anything from this page.';
+  bar.textContent = 'Private preview. The quote form does not send anything from this page.' + (motion ? '' : ' Your device has Reduce Motion on, so press Play animation to see it move.');
   document.body.prepend(bar);
 }
 
@@ -35,7 +39,18 @@ if (!live) {
       if (chosen) document.getElementById('colours').value = chosen;
     });
   }
-  const go = () => Balloons.start();
+  const show = Show.start(), btn = document.querySelector('.play');
+  const move = on => {
+    document.documentElement.classList.toggle('motion', on);
+    btn.textContent = on ? 'Pause animation' : 'Play animation';
+    if (on) { show.play(); Balloons.play(); } else { show.still(); Balloons.still(); }
+  };
+  btn.addEventListener('click', () => {
+    motion = !motion;
+    try { localStorage.setItem('motion', motion ? 'on' : 'off'); } catch (err) { /* private browsing */ }
+    move(motion);
+  });
+  const go = () => { Balloons.start(); move(motion); };
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 500 }); else setTimeout(go, 60);
   const quote = document.getElementById('quote'), dock = document.querySelector('.dock');
   new IntersectionObserver(e => dock.classList.toggle('off', e[0].isIntersecting), { rootMargin: '0px 0px -45% 0px' }).observe(quote);
