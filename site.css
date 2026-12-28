@@ -175,3 +175,5 @@ footer.end{background:var(--ink);color:#eadfea;padding:56px var(--gut) 110px}foo
 .motion .show h2 span{animation:slide linear both;animation-timeline:view()}.motion .show h2 span+span{--d:14vw}@keyframes slide{from{transform:translateX(var(--d,-14vw))}55%,to{transform:none}}
 .motion .price{animation:rise ease-out both;animation-timeline:view();animation-range:entry 0% cover 28%}@keyframes rise{from{transform:translateY(60px)}}}
 html:not(.motion){scroll-behavior:auto}html:not(.motion) *{transition:none!important}
+form button{min-width:9.5em}form select{-webkit-appearance:none;appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%233b2140' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+#quote-form .msg{margin-top:14px}#quote-form .msg a{color:var(--purple)!important;font-weight:700;text-decoration:underline}
