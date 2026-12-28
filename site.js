@@ -78,15 +78,35 @@ if (!live) {
     };
     form.querySelectorAll('[name="Request type"]').forEach(r => r.addEventListener('change', sync));
     sync();
+    // The same request as a ready-to-send email, for when the form service is down
+    const byEmail = () => {
+      const lines = [...new FormData(form)].filter(([k, v]) => v && !k.startsWith('_')).map(([k, v]) => `${k === 'name' ? 'Name' : k === 'email' ? 'Email' : k}: ${v}`);
+      return `mailto:eventsbymj.edmonton@gmail.com?subject=${encodeURIComponent(form.querySelector('[name=_subject]').value)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
+    };
+    // Shows a message that ends with the email and phone alternatives
+    const say = (msg, before, after) => {
+      const mail = document.createElement('a'), call = document.createElement('a');
+      mail.href = byEmail(); mail.textContent = 'email it to Maja';
+      call.href = 'tel:+17809012218'; call.textContent = '(780) 901-2218';
+      msg.replaceChildren(before, mail, ' at eventsbymj.edmonton@gmail.com, or call ', call, after);
+    };
+    let sending = false;
     form.addEventListener('submit', async e => {
       e.preventDefault();
+      if (sending) return;
+      sending = true;
       const btn = form.querySelector('button'), msg = form.querySelector('.msg');
-      btn.disabled = true; btn.textContent = 'Sending'; msg.textContent = '';
+      btn.disabled = true; btn.textContent = 'Sending'; msg.textContent = 'Sending your request. This can take up to a minute.';
+      // The mail service can take over a minute and still succeed, so keep the request open and keep the visitor informed
+      let dots = 0;
+      const tick = setInterval(() => { dots = (dots + 1) % 4; btn.textContent = 'Sending' + '.'.repeat(dots); }, 600);
+      const slow = setTimeout(() => say(msg, 'Still sending. It is slower than usual, so please keep this page open. If you would rather not wait, ', '.'), 15000);
+      const stop = new AbortController(), giveUp = setTimeout(() => stop.abort(), 120000);
       try {
         if (live) {
           const r = await fetch('https://formsubmit.co/ajax/eventsbymj.edmonton@gmail.com', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(Object.fromEntries(new FormData(form)))
+            body: JSON.stringify(Object.fromEntries(new FormData(form))), signal: stop.signal
           });
           const d = await r.json();
           if (!r.ok || String(d.success) !== 'true') throw new Error('not sent');
@@ -97,8 +117,10 @@ if (!live) {
         p.textContent = 'Maja will read it and reply by email with questions or a proposal. If your date is close, call (780) 901-2218.';
         ok.append(h, p); form.replaceWith(ok); ok.focus();
       } catch (err) {
-        msg.textContent = 'That did not send. Please try again, or call (780) 901-2218.';
-        btn.disabled = false; btn.textContent = 'Send request';
+        say(msg, 'We could not confirm that your request was sent. Everything you typed is still here. You can try again, ', '.');
+        btn.disabled = false; btn.textContent = 'Try again';
+      } finally {
+        clearInterval(tick); clearTimeout(slow); clearTimeout(giveUp); sending = false;
       }
     });
   }
