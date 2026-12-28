@@ -6,7 +6,7 @@ const live = /(^|\.)eventsbymj\.ca$/.test(location.hostname);
 if (!live) {
   const bar = document.createElement('div');
   bar.className = 'preview';
-  bar.textContent = 'Private preview. The quote form does not send anything from this page.' + (motion ? '' : ' Your device has Reduce Motion on, so press Play animation to see it move.');
+  bar.textContent = 'Private preview. The quote form does not send anything from this page.' + (motion ? '' : ' Your device has Reduce Motion on, so press Play films to see it move.');
   document.body.prepend(bar);
 }
 
@@ -18,7 +18,7 @@ if (!live) {
   top.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => set(false)));
 }
 
-// The sculptures, and the word a visitor writes in them
+// The films, and the word a visitor writes in balloons
 {
   const desk = document.querySelector('.desk');
   if (desk) {
@@ -39,11 +39,15 @@ if (!live) {
       if (chosen) document.getElementById('colours').value = chosen;
     });
   }
-  const show = Show.start(), btn = document.querySelector('.play');
+  const btn = document.querySelector('.play'), films = [...document.querySelectorAll('#main video')], seen = new Set();
+  const roll = f => { if (motion && seen.has(f)) f.play().catch(() => {}); else f.pause(); };
+  const watch = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); roll(e.target); }), { rootMargin: '200px' });
+  films.forEach(f => { f.muted = true; watch.observe(f); });
   const move = on => {
     document.documentElement.classList.toggle('motion', on);
-    btn.textContent = on ? 'Pause animation' : 'Play animation';
-    if (on) { show.play(); Balloons.play(); } else { show.still(); Balloons.still(); }
+    btn.textContent = on ? (films.length ? 'Pause films' : 'Pause motion') : (films.length ? 'Play films' : 'Play motion');
+    films.forEach(roll);
+    if (on) Balloons.play(); else Balloons.still();
   };
   btn.addEventListener('click', () => {
     motion = !motion;
