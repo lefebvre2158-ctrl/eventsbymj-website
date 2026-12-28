@@ -55,6 +55,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--cream)}
 .n1{grid-column:1/9}.n1 .cut{aspect-ratio:4/3}.n2{grid-column:9/13;align-self:end}.n2 .cut{aspect-ratio:9/15}.n3{grid-column:2/7}.n3 .cut,.n4 .cut{aspect-ratio:3/4}.n4{grid-column:7/12;margin-top:clamp(0px,6vw,110px)}
 
 /* reviews */
+section>i[id]{position:absolute;margin-top:-20px}.care .trio p+p{margin-top:.9rem}.care h3{margin-bottom:.7rem}
 .praise blockquote p{max-width:none}.lead{margin-top:clamp(36px,5vw,80px)}.lead blockquote>p{font-size:clamp(1.9rem,4.5vw,4.4rem);line-height:1.14}.praise footer{color:#e6d0e2;font-weight:400}
 .said{columns:3;column-gap:clamp(28px,4vw,64px);margin-top:clamp(50px,6vw,100px)}.said blockquote{break-inside:avoid;margin:0 0 44px;padding-top:20px;border-top:1px solid #c2a06099}.said blockquote>p{font-size:1.35rem;line-height:1.4}
 .praise details{border:0;padding:0}.praise summary{font:700 1rem/1.4 var(--body);color:#fff;padding:11px 0;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:.35em;list-style:none}.praise summary::-webkit-details-marker{display:none}.praise details p{font:400 1.05rem/1.6 var(--body);padding:4px 0 8px;color:#f0dfee}.more>.said{margin-top:28px}
