@@ -74,14 +74,14 @@ if (!live) {
       const biz = kind() === 'Business';
       form.querySelectorAll('[data-biz]').forEach(el => { el.hidden = !biz; el.querySelectorAll('input,select').forEach(i => { i.disabled = !biz; }); });
       type.replaceChildren(new Option('Choose one', ''), ...options[kind()].map(o => new Option(o)));
-      form.querySelector('[name=_subject]').value = biz ? 'Corporate quote request from the website' : 'Private event request from the website';
+      form.querySelector('[name=subject]').value = biz ? 'Corporate quote request from the website' : 'Private event request from the website';
     };
     form.querySelectorAll('[name="Request type"]').forEach(r => r.addEventListener('change', sync));
     sync();
     // The same request as a ready-to-send email, for when the form service is down
     const byEmail = () => {
-      const lines = [...new FormData(form)].filter(([k, v]) => v && !k.startsWith('_')).map(([k, v]) => `${k === 'name' ? 'Name' : k === 'email' ? 'Email' : k}: ${v}`);
-      return `mailto:eventsbymj.edmonton@gmail.com?subject=${encodeURIComponent(form.querySelector('[name=_subject]').value)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
+      const lines = [...new FormData(form)].filter(([k, v]) => v && !['access_key', 'subject', 'botcheck'].includes(k)).map(([k, v]) => `${k === 'name' ? 'Name' : k === 'email' ? 'Email' : k}: ${v}`);
+      return `mailto:eventsbymj.edmonton@gmail.com?subject=${encodeURIComponent(form.querySelector('[name=subject]').value)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
     };
     // Shows a message that ends with the email and phone alternatives
     const say = (msg, before, after) => {
@@ -96,15 +96,15 @@ if (!live) {
       if (sending) return;
       sending = true;
       const btn = form.querySelector('button'), msg = form.querySelector('.msg');
-      btn.disabled = true; btn.textContent = 'Sending'; msg.textContent = 'Sending your request. This can take up to a minute.';
-      // The mail service can take over a minute and still succeed, so keep the request open and keep the visitor informed
+      btn.disabled = true; btn.textContent = 'Sending'; msg.textContent = 'Sending your request.';
+      // If the mail service is slow, keep the request open and keep the visitor informed
       let dots = 0;
       const tick = setInterval(() => { dots = (dots + 1) % 4; btn.textContent = 'Sending' + '.'.repeat(dots); }, 600);
-      const slow = setTimeout(() => say(msg, 'Still sending. It is slower than usual, so please keep this page open. If you would rather not wait, ', '.'), 15000);
-      const stop = new AbortController(), giveUp = setTimeout(() => stop.abort(), 120000);
+      const slow = setTimeout(() => say(msg, 'Still sending. It is slower than usual, so please keep this page open. If you would rather not wait, ', '.'), 8000);
+      const stop = new AbortController(), giveUp = setTimeout(() => stop.abort(), 60000);
       try {
         if (live) {
-          const r = await fetch('https://formsubmit.co/ajax/eventsbymj.edmonton@gmail.com', {
+          const r = await fetch(form.action, {
             method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(Object.fromEntries(new FormData(form))), signal: stop.signal
           });
