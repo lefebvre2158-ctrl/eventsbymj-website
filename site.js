@@ -74,6 +74,7 @@ if (!live) {
       const biz = kind() === 'Business';
       form.querySelectorAll('[data-biz]').forEach(el => { el.hidden = !biz; el.querySelectorAll('input,select').forEach(i => { i.disabled = !biz; }); });
       type.replaceChildren(new Option('Choose one', ''), ...options[kind()].map(o => new Option(o)));
+      if (biz && form.dataset.type) type.value = form.dataset.type;
       form.querySelector('[name=_subject]').value = biz ? 'Corporate quote request from the website' : 'Private event request from the website';
     };
     form.querySelectorAll('[name="Request type"]').forEach(r => r.addEventListener('change', sync));
