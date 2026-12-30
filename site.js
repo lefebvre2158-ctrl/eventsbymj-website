@@ -31,6 +31,10 @@ document.addEventListener('click', e => {
   more.parentNode.hidden = kind !== 'all';
 });
 
+// A link such as portfolio/#weddings opens on that kind of event
+const pickKind = () => { const b = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (b && b.dataset.show) { b.click(); b.closest('section').scrollIntoView(); } };
+addEventListener('hashchange', pickKind); pickKind();
+
 // Any photo opens whole, with its neighbours a step away
 {
   const box = document.createElement('dialog');
