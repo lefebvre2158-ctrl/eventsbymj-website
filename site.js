@@ -18,6 +18,51 @@ if (!live) {
   top.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => set(false)));
 }
 
+// Portfolio: show one kind of event, or everything
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.kindof button, .every');
+  if (!btn) return;
+  const box = btn.closest('section'), list = box.querySelector('.folio'), more = box.querySelector('.every');
+  if (btn === more) { list.classList.remove('short'); more.parentNode.hidden = true; return; }
+  const kind = btn.dataset.show;
+  box.querySelectorAll('.kindof button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  list.querySelectorAll('figure').forEach(f => { f.hidden = kind !== 'all' && !f.dataset.kind.split(' ').includes(kind); });
+  list.classList.toggle('short', kind === 'all');
+  more.parentNode.hidden = kind !== 'all';
+});
+
+// A link such as portfolio/#weddings opens on that kind of event
+const pickKind = () => { const b = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (b && b.dataset.show) { b.click(); b.closest('section').scrollIntoView(); } };
+addEventListener('hashchange', pickKind); pickKind();
+
+// Any photo opens whole, with its neighbours a step away
+{
+  const box = document.createElement('dialog');
+  box.className = 'light';
+  box.setAttribute('aria-label', 'Photo');
+  box.innerHTML = '<button type="button" class="shut">Close</button><img alt=""><p aria-live="polite"></p><div><button type="button" data-step="-1">Previous</button> <button type="button" data-step="1">Next</button></div>';
+  document.body.append(box);
+  let set = [], at = 0;
+  const show = i => {
+    at = (i + set.length) % set.length;
+    const from = set[at].querySelector('img'), to = box.querySelector('img');
+    to.src = from.src; to.alt = from.alt;
+    box.querySelector('p').textContent = set[at].closest('figure').querySelector('figcaption').textContent;
+  };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a.zoom');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !box.showModal) return;
+    e.preventDefault();
+    set = [...a.closest('section').querySelectorAll('a.zoom')].filter(z => z.offsetParent);
+    show(set.indexOf(a)); box.showModal();
+  });
+  box.addEventListener('click', e => {
+    const step = e.target.dataset.step;
+    if (step) show(at + Number(step)); else if (e.target === box || e.target.className === 'shut') box.close();
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+}
+
 // The films, and the word a visitor writes in balloons
 {
   const desk = document.querySelector('.desk');
@@ -39,7 +84,7 @@ if (!live) {
       if (chosen) document.getElementById('colours').value = chosen;
     });
   }
-  const btn = document.querySelector('.play'), films = [...document.querySelectorAll('#main video')], seen = new Set();
+  const btn = document.querySelector('.play') || document.createElement('button'), films = [...document.querySelectorAll('#main video')], seen = new Set();
   const roll = f => { if (motion && seen.has(f)) f.play().catch(() => {}); else f.pause(); };
   const watch = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); roll(e.target); }), { rootMargin: '200px' });
   films.forEach(f => { f.muted = true; watch.observe(f); });
@@ -68,11 +113,12 @@ if (!live) {
     const type = form.querySelector('#event-type');
     const options = {
       Business: ['Grand opening or open house', 'Holiday or staff party', 'Conference or meeting', 'Gala or awards night', 'Brand activation', 'Seasonal or recurring décor', 'Something else'],
-      Private: ['Birthday', 'Baby shower or gender reveal', 'Bridal shower or wedding', 'Baptism', 'Number or themed stack', 'Something else']
+      Private: ['Birthday', 'Baby shower or gender reveal', 'Bridal shower or wedding', 'Baptism', 'Anniversary', 'Number or themed stack', 'Something else']
     };
     const sync = () => {
       const biz = kind() === 'Business';
       form.querySelectorAll('[data-biz]').forEach(el => { el.hidden = !biz; el.querySelectorAll('input,select').forEach(i => { i.disabled = !biz; }); });
+      form.querySelectorAll('[data-private]').forEach(el => { el.hidden = biz; el.querySelector('input').disabled = biz; });
       type.replaceChildren(new Option('Choose one', ''), ...options[kind()].map(o => new Option(o)));
       if (biz && form.dataset.type) type.value = form.dataset.type;
       form.querySelector('[name=_subject]').value = biz ? 'Corporate quote request from the website' : 'Private event request from the website';
@@ -116,7 +162,10 @@ if (!live) {
         ok.className = 'sent'; ok.tabIndex = -1;
         h.textContent = live ? 'Your request is on its way' : 'Preview only: nothing was sent';
         p.textContent = 'Maja will read it and reply by email with questions or a proposal. If your date is close, call (780) 901-2218.';
-        ok.append(h, p); form.replaceWith(ok); ok.focus();
+        const more = document.createElement('p'), mail = document.createElement('a');
+        mail.href = 'mailto:eventsbymj.edmonton@gmail.com?subject=Inspiration%20photos'; mail.textContent = 'eventsbymj.edmonton@gmail.com';
+        more.append('Have photos that show what you like? Send them to ', mail, '.');
+        ok.append(h, p, more); form.replaceWith(ok); ok.focus();
       } catch (err) {
         say(msg, 'We could not confirm that your request was sent. Everything you typed is still here. You can try again, ', '.');
         btn.disabled = false; btn.textContent = 'Try again';
