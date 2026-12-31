@@ -105,11 +105,14 @@ addEventListener('hashchange', pickKind); pickKind();
   new IntersectionObserver(e => dock.classList.toggle('off', e[0].isIntersecting), { rootMargin: '0px 0px -45% 0px' }).observe(quote);
 }
 
-// Dates Maja can't take. The site is sent dates only, and shows none at all when the list is missing or old
+// When Maja can and can't take work, in three blocks a day. The site is sent a mark for each block and nothing else,
+// and shows no calendar at all when the list is missing or old
 {
   const box = document.querySelector('.dates');
-  const draw = ({ updated, dates }) => {
-    const taken = new Set(dates), cal = box.querySelector('.cal'), field = document.getElementById('event-date');
+  const blocks = ['9 AM to 12 PM', '12 PM to 5 PM', '5 PM to 10 PM'];
+  const kinds = { '-': { name: 'Ask to book', css: 'free' }, r: { name: 'Request availability', css: 'check' }, x: { name: 'Unavailable', css: 'full' } };
+  const draw = ({ updated, days }) => {
+    const marks = iso => days[iso] || '---', cal = box.querySelector('.cal'), field = document.getElementById('event-date'), time = document.getElementById('event-time');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Edmonton' }).format(new Date());
     const say = (iso, how) => new Date(iso + 'T12:00Z').toLocaleDateString('en-CA', { timeZone: 'UTC', ...how });
     const long = iso => say(iso, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -118,16 +121,17 @@ addEventListener('hashchange', pickKind); pickKind();
     let at = 0, picked = '';
 
     const table = step => {
-      const first = new Date(Date.UTC(year, month - 1 + step, 1)), days = new Date(Date.UTC(year, month + step, 0)).getUTCDate();
+      const first = new Date(Date.UTC(year, month - 1 + step, 1)), count = new Date(Date.UTC(year, month + step, 0)).getUTCDate();
       const body = el('tbody'), cells = Array.from({ length: first.getUTCDay() }, () => el('td'));
-      for (let d = 1; d <= days; d++) {
-        const iso = new Date(Date.UTC(year, month - 1 + step, d)).toISOString().slice(0, 10);
+      for (let d = 1; d <= count; d++) {
+        const iso = new Date(Date.UTC(year, month - 1 + step, d)).toISOString().slice(0, 10), m = [...marks(iso)];
         let day;
         if (iso < today) day = el('span', { className: 'gone' }, String(d));
-        else if (taken.has(iso)) day = el('span', { className: 'shut-day' }, el('span', {}, String(d), el('span', { className: 'vh' }, ', unavailable')));
+        else if (m.every(k => k === 'x')) day = el('span', { className: 'shut-day' }, el('span', {}, String(d), el('span', { className: 'vh' }, ', unavailable all day')));
         else {
-          day = el('button', { type: 'button' }, String(d));
-          day.dataset.day = iso; day.setAttribute('aria-label', 'Ask about ' + long(iso)); day.setAttribute('aria-pressed', iso === picked);
+          day = el('button', { type: 'button' }, String(d), el('span', { className: 'parts' }, ...m.map(k => el('i', { className: kinds[k].css }))));
+          day.dataset.day = iso; day.setAttribute('aria-pressed', iso === picked);
+          day.setAttribute('aria-label', long(iso) + '. ' + blocks.map((b, n) => b + ': ' + kinds[m[n]].name).join('. '));
         }
         cells.push(el('td', {}, day));
       }
@@ -137,31 +141,47 @@ addEventListener('hashchange', pickKind); pickKind();
     };
 
     const back = el('button', { type: 'button' }, 'Earlier'), on = el('button', { type: 'button' }, 'Later');
-    const months = el('div', { className: 'months' }), told = el('p', {}, 'Choose a date to ask about it.'), ask = el('a', { className: 'btn', href: '#quote', hidden: true }, 'Ask about this date');
+    const months = el('div', { className: 'months' }), told = el('p', {}, 'Choose a day to see its three times.'), times = el('ul', { className: 'times' });
     told.setAttribute('aria-live', 'polite');
     const turn = step => { const last = ahead - (wide.matches ? 2 : 1); at = Math.min(Math.max(at + step, 0), last); months.replaceChildren(table(at), ...(wide.matches ? [table(at + 1)] : [])); back.disabled = at === 0; on.disabled = at === last; };
     back.addEventListener('click', () => turn(-1)); on.addEventListener('click', () => turn(1)); wide.addEventListener('change', () => turn(0));
-    const mark = () => months.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === picked));
+    const pick = iso => {
+      picked = iso;
+      months.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === iso));
+      told.textContent = long(iso);
+      times.replaceChildren(...[...marks(iso)].map((k, n) => {
+        const inside = [el('i', { className: kinds[k].css }), el('b', {}, blocks[n]), el('span', {}, kinds[k].name)];
+        if (k === 'x') return el('li', {}, el('div', {}, ...inside));
+        const go = el('a', { href: '#quote' }, ...inside);
+        go.dataset.block = n;
+        return el('li', {}, go);
+      }));
+    };
     const note = el('p', { className: 'date-note' }); note.setAttribute('aria-live', 'polite');
-    if (field) field.after(note);
-    const check = () => { note.textContent = field && taken.has(field.value) ? 'Maja is unavailable on this date. If yours can move, send the request and say so.' : ''; };
-    months.addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      picked = b.dataset.day; mark();
-      told.textContent = long(picked) + ' is in your request. Maja will confirm whether she can take it on.'; ask.hidden = false;
-      if (field) { field.value = picked; check(); }
+    if (time) time.after(note);
+    const check = () => {
+      const m = field && marks(field.value), n = time ? blocks.indexOf(time.value) : -1;
+      note.textContent = m && (n < 0 ? m === 'xxx' : m[n] === 'x') ? 'Maja is unavailable then. If your date or time can move, send the request and say so.' : '';
+    };
+    months.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.day); box.querySelector('.chosen').scrollIntoView({ block: 'nearest' }); } });
+    times.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a || !field || !time) return;
+      field.value = picked; time.value = blocks[a.dataset.block]; check();
     });
-    if (field) field.addEventListener('input', () => { check(); picked = taken.has(field.value) ? '' : field.value; mark(); });
+    [field, time].forEach(f => f && f.addEventListener('input', check));
 
     turn(Number(today.slice(8)) > 24 ? 1 : 0); // late in the month, open on the next one
-    cal.replaceChildren(el('div', { className: 'turner' }, back, on), months, el('div', { className: 'chosen' }, told, ask));
-    box.querySelector('.lede').textContent = 'Struck-out dates are unavailable. Choose any other date and ask Maja about it.';
+    cal.replaceChildren(el('div', { className: 'turner' }, back, on), months, el('div', { className: 'chosen' }, told, times));
+    box.querySelector('.lede').textContent = 'Each day has three times: morning, afternoon and evening. Choose a day, then the time you want to ask about.';
     box.querySelector('.stack').append(
-      el('ul', { className: 'key' }, el('li', {}, el('i', { className: 'no' }), 'Unavailable'), el('li', {}, el('i'), 'Ask about this date')),
-      el('p', { className: 'asof' }, 'Last updated ' + new Date(updated).toLocaleDateString('en-CA', { timeZone: 'America/Edmonton', month: 'long', day: 'numeric', year: 'numeric' }) + '.'));
+      el('ul', { className: 'key' },
+        el('li', {}, el('i', { className: 'free' }), 'Ask to book'),
+        el('li', {}, el('i', { className: 'check' }), 'Request availability: Maja will check first'),
+        el('li', {}, el('i', { className: 'full' }), 'Unavailable')),
+      el('p', { className: 'asof' }, 'Last updated ' + new Date(updated).toLocaleDateString('en-CA', { timeZone: 'America/Edmonton', month: 'long', day: 'numeric', year: 'numeric' }) + '. Maja confirms every booking herself.'));
   };
-  if (box) fetch('/api/dates').then(r => r.json()).then(d => { if (Array.isArray(d.dates)) draw(d); }).catch(() => { /* the page already asks visitors to send their date */ });
+  if (box) fetch('/api/dates').then(r => r.json()).then(d => { if (d.days) draw(d); }).catch(() => { /* the page already asks visitors to send their date */ });
 }
 
 // Quote form
